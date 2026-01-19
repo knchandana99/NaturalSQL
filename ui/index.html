@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Text to SQL</title>
+<style>
+body { font-family: Arial; background:#f4f6fb; padding:30px }
+.container { background:white; padding:30px; border-radius:10px }
+button { padding:10px 20px }
+table { border-collapse: collapse; width:100% }
+th, td { border:1px solid #ccc; padding:8px }
+th { background:#667eea; color:white }
+.error { color:red; margin:10px 0 }
+.success { color:green; margin:10px 0 }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Text → SQL</h2>
+
+  <input id="queryInput" style="width:70%" placeholder="top 5 users">
+  <button onclick="executeQuery()">Run</button>
+
+  <div class="error" id="error"></div>
+  <div class="success" id="success"></div>
+
+  <h3>SQL</h3>
+  <pre id="sql"></pre>
+
+  <h3>Results (<span id="count">0</span>)</h3>
+  <div id="table"></div>
+</div>
+
+<script>
+const API = "http://localhost:8000";
+
+async function executeQuery() {
+  const text = document.getElementById("queryInput").value;
+  document.getElementById("error").textContent = "";
+  document.getElementById("success").textContent = "";
+  document.getElementById("table").innerHTML = "";
+
+  try {
+    const res = await fetch(`${API}/query`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+
+    const data = await res.json();
+    console.log("API RESPONSE:", data);
+
+    if (!res.ok) throw new Error(data.detail);
+
+    document.getElementById("sql").textContent = data.sql_query;
+    document.getElementById("count").textContent = data.row_count;
+    document.getElementById("success").textContent = "Query executed";
+
+    renderTable(data.results);
+
+  } catch (e) {
+    document.getElementById("error").textContent = e.message;
+  }
+}
+
+function renderTable(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    document.getElementById("table").innerHTML = "No data found";
+    return;
+  }
+
+  const cols = Object.keys(rows[0]);
+  let html = "<table><tr>";
+
+  cols.forEach(c => html += `<th>${c}</th>`);
+  html += "</tr>";
+
+  rows.forEach(r => {
+    html += "<tr>";
+    cols.forEach(c => html += `<td>${r[c]}</td>`);
+    html += "</tr>";
+  });
+
+  html += "</table>";
+  document.getElementById("table").innerHTML = html;
+}
+</script>
+
+</body>
+</html>

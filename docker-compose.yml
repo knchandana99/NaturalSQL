@@ -1,0 +1,11 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: naturalsqlexceutor
+    container_name: naturalsqlexecutor
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app/demo.db:/app/app/demo.db
